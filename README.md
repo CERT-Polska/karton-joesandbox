@@ -128,3 +128,5 @@ for the full flow (keypair generation, JWKS for the Gateway, token placement in 
 **Network:** apart from the Karton backend itself, the only outgoing connections this
 service makes are to the Joe Sandbox API (`apiurl`) and to the S3-compatible storage
 configured in the `joesandbox` section.
+
+<img width="1920" height="428" alt="image" src="https://github.com/user-attachments/assets/e3af9bd8-72aa-4472-86f4-9364ab53bc35" />
