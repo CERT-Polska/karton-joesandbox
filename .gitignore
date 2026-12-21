@@ -1,0 +1,17 @@
+# Python artifacts
+__pycache__/
+build/
+venv/
+.venv/
+*.egg-info/
+*.py[cod]
+
+# config / secrets
+karton.ini
+.env
+certs/
+
+# IDE / tooling
+.idea/
+.vscode/
+.mypy_cache/
