@@ -285,17 +285,17 @@ class JoeSandboxKarton(Karton):
                 )
 
             # Get preferred run with highest score
-            preferred_run = None
-            preferred_run_no = None
+            best_run: tuple[dict, int] | None = None
             for run_no, run_info in enumerate(most_relevant_analysis["runs"]):
                 if run_info["detection"] == "unknown":
                     continue
-                if preferred_run is None or run_info["score"] > preferred_run["score"]:
-                    preferred_run = run_info
-                    preferred_run_no = run_no
+                if best_run is None or run_info["score"] > best_run[0]["score"]:
+                    best_run = (run_info, run_no)
 
-            if not preferred_run:
+            if best_run is None:
                 raise RuntimeError("No preferred run found")
+
+            preferred_run, preferred_run_no = best_run
 
             self.log.info(
                 "Preferred run: %s (score %d)",
@@ -305,13 +305,17 @@ class JoeSandboxKarton(Karton):
 
             await asyncio.gather(
                 self.process_dumps(
-                    sample=sample, webid=most_relevant_webid, run_no=preferred_run_no
+                    sample=sample,
+                    webid=most_relevant_webid,
+                    run_no=preferred_run_no,
+                    root_uid=task.root_uid,
                 ),
                 *(
                     self.pull_analysis_resource(
                         webid=most_relevant_webid,
                         run_no=preferred_run_no,
                         resource_type=resource_type,
+                        root_uid=task.root_uid,
                     )
                     for resource_type in self.resources_to_download
                 ),
@@ -362,9 +366,8 @@ class JoeSandboxKarton(Karton):
             }
 
     async def pull_analysis_resource(
-        self, webid: str, run_no: int, resource_type: str
+        self, webid: str, run_no: int, resource_type: str, root_uid: str
     ) -> bool:
-        root_uid = self.current_task.root_uid
         s3_name_prefix = "/".join([*root_uid[0:4], root_uid])
         try:
             self.log.info(
@@ -411,7 +414,7 @@ class JoeSandboxKarton(Karton):
             raise
 
     async def process_dumps(
-        self, sample: RemoteResource, webid: str, run_no: int
+        self, sample: RemoteResource, webid: str, run_no: int, root_uid: str
     ) -> None:
         # Joe Sandbox keeps useful artifacts both in memdumps and unpackpe
         dump_types = ["memdumps", "unpackpe"]
@@ -431,7 +434,6 @@ class JoeSandboxKarton(Karton):
                     self.log.warning("Resource %s not found", dump_type)
                     continue
 
-                root_uid = self.current_task.root_uid
                 s3_name_prefix = "/".join([*root_uid[0:4], root_uid])
                 object_name = f"{s3_name_prefix}/report.{dump_type}"
                 self.log.info(

@@ -41,3 +41,9 @@ extend-ignore = [
     "BLE001",
     "RUF012",
 ]
+
+[tool.mypy]
+
+[[tool.mypy.overrides]]
+module = ["aioboto3.*", "aiobotocore.*"]
+ignore_missing_imports = true
